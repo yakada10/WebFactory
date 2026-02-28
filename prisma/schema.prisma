@@ -38,6 +38,9 @@ model Tenant {
   secondaryColor String?
   logoUrl        String?
 
+  // Step 3: DB-driven site configuration + homepage sections
+  siteConfig     TenantSiteConfig?
+
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
@@ -53,4 +56,49 @@ model TenantDomain {
   tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
+}
+
+//
+// Step 3 models
+//
+
+model TenantSiteConfig {
+  id        String   @id @default(cuid())
+
+  tenantId  String   @unique
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  brandName   String
+  logoUrl     String?
+  themeTokens Json?
+
+  homepageSections TenantHomepageSection[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum SectionType {
+  HERO
+  FEATURES
+  PRICING
+  FAQ
+  FINAL_CTA
+}
+
+model TenantHomepageSection {
+  id           String           @id @default(cuid())
+
+  siteConfigId String
+  siteConfig   TenantSiteConfig @relation(fields: [siteConfigId], references: [id], onDelete: Cascade)
+
+  order   Int
+  type    SectionType
+  content Json
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([siteConfigId])
+  @@unique([siteConfigId, order])
 }

@@ -1,43 +1,39 @@
 import Link from "next/link";
-import { siteConfig } from "@/lib/site-config";
 
-export function SiteHeader() {
+export default function SiteHeader({
+  brandName = "Siteovo",
+  logoUrl,
+}: {
+  brandName?: string;
+  logoUrl?: string;
+}) {
   return (
-    <header className="sticky top-0 z-50 border-b bg-white/80 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+    <header className="sticky top-0 z-40 border-b border-[hsl(var(--border))] bg-[hsl(var(--background))]/80 backdrop-blur">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
         <Link href="/" className="flex items-center gap-2">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border bg-white text-sm font-semibold">
-            WT
-          </span>
-          <span className="font-semibold">{siteConfig.name}</span>
+          {logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logoUrl} alt={`${brandName} logo`} className="h-7 w-7" />
+          ) : (
+            <div className="h-7 w-7 rounded-md bg-[hsl(var(--primary))]" />
+          )}
+          <span className="font-semibold">{brandName}</span>
         </Link>
 
-        <nav className="hidden items-center gap-6 md:flex">
-          {siteConfig.nav.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="text-sm text-slate-600 hover:text-slate-900"
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-2">
-          <a
-            href={siteConfig.ctaSecondary.href}
-            className="hidden rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 md:inline-flex"
-          >
-            {siteConfig.ctaSecondary.label}
-          </a>
-          <Link
-            href={siteConfig.ctaPrimary.href}
-            className="inline-flex rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
-          >
-            {siteConfig.ctaPrimary.label}
+        <nav className="flex items-center gap-5 text-sm">
+          <Link href="/#pricing" className="opacity-80 hover:opacity-100">
+            Pricing
           </Link>
-        </div>
+          <Link href="/#faq" className="opacity-80 hover:opacity-100">
+            FAQ
+          </Link>
+          <Link
+            href="/contact"
+            className="rounded-lg bg-[hsl(var(--primary))] px-3 py-2 text-[hsl(var(--primary-foreground))] hover:opacity-95"
+          >
+            Contact
+          </Link>
+        </nav>
       </div>
     </header>
   );

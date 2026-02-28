@@ -1,31 +1,43 @@
 import { notFound } from "next/navigation";
-import { getTenantByHostKey } from "@/lib/tenants";
+import { headers } from "next/headers";
+import { getTenantSiteByHostKey } from "@/lib/tenant-site";
+import SectionRenderer from "@/components/sections/section-renderer";
+import HeroSection from "@/components/sections/hero";
 
-export default async function TenantHome({
+export const dynamic = "force-dynamic";
+
+export default async function TenantHomePage({
   params,
 }: {
-  params: Promise<{ host: string }>;
+  params?: { host?: string };
 }) {
-  const { host } = await params;
+  const h = await headers();
+  const hostFromHeader =
+    h.get("x-forwarded-host") ?? h.get("host") ?? undefined;
 
-  const record = await getTenantByHostKey(host);
-  if (!record?.tenant) return notFound();
+  const hostKey = params?.host ?? hostFromHeader;
 
-  const t = record.tenant;
+  const site = await getTenantSiteByHostKey(hostKey);
+  if (!site) return notFound();
+
+  const sections = site.homepageSections;
+
+  if (!sections.length) {
+    return (
+      <div>
+        <HeroSection />
+        <div className="mx-auto max-w-6xl px-4 pb-16 text-sm opacity-70">
+          No homepage sections found for this tenant yet.
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-16">
-      <h1 className="text-3xl font-semibold tracking-tight text-slate-900">{t.name}</h1>
-      <p className="mt-3 text-slate-600">
-        Tenant routing works. Domain: <b>{record.domain}</b>
-      </p>
-
-      <div className="mt-8 rounded-xl border bg-white p-6">
-        <div className="text-sm text-slate-500">Tenant slug</div>
-        <div className="mt-1 font-medium">{t.slug}</div>
-        <div className="mt-4 text-sm text-slate-500">Status</div>
-        <div className="mt-1 font-medium">{t.status}</div>
-      </div>
+    <div>
+      {sections.map((section) => (
+        <SectionRenderer key={section.id} section={section} />
+      ))}
     </div>
   );
 }

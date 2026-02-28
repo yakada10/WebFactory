@@ -3,42 +3,35 @@ import { NextRequest, NextResponse } from "next/server";
 const PUBLIC_FILE = /\.(.*)$/;
 
 export function proxy(req: NextRequest) {
-  const { pathname } = req.nextUrl;
+  const url = req.nextUrl;
+  const pathname = url.pathname;
 
-  // Skip Next internals / API / files
+  // Skip Next internals, API, public files, and already-rewritten tenant paths
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
+    pathname.startsWith("/_sites") ||
     pathname === "/favicon.ico" ||
     PUBLIC_FILE.test(pathname)
   ) {
     return NextResponse.next();
   }
 
-  const rawHost =
-    req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "";
-  const hostname = rawHost.toLowerCase().split(":")[0].replace(/^www\./, "");
+  const host = (req.headers.get("host") ?? "").toLowerCase();
+  const hostname = host.split(":")[0]; // remove :3000
 
-  // Marketing host(s)
-  const platformDomain = (process.env.PLATFORM_DOMAIN ?? "localhost")
-    .toLowerCase()
-    .replace(/^www\./, "");
+  // Marketing hosts (no tenant rewrite)
+  if (hostname === "localhost" || hostname === "127.0.0.1") {
+    return NextResponse.next();
+  }
 
-  const isPlatform =
-    hostname === "localhost" ||
-    hostname === "127.0.0.1" ||
-    hostname === platformDomain ||
-    hostname === `www.${platformDomain}`;
+  // Tenant rewrite: preserve full path (so /contact works)
+  const rewriteUrl = req.nextUrl.clone();
+  rewriteUrl.pathname = `/_sites/${hostname}${pathname}`;
 
-  if (isPlatform) return NextResponse.next();
-
-  // Tenant host → rewrite to internal route
-  const hostKey = hostname.replaceAll(".", "__"); // safe in URL path
-  const url = req.nextUrl.clone();
-  url.pathname = `/_sites/${hostKey}${pathname}`;
-  return NextResponse.rewrite(url);
+  return NextResponse.rewrite(rewriteUrl);
 }
 
 export const config = {
-  matcher: ["/((?!_next|api|.*\\..*).*)"],
+  matcher: ["/((?!_next|api|favicon.ico).*)"],
 };

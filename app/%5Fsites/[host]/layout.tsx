@@ -1,39 +1,40 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getTenantByHostKey } from "@/lib/tenants";
+import { headers } from "next/headers";
+import SiteHeader from "@/components/site-header";
+import SiteFooter from "@/components/site-footer";
+import { getTenantSiteByHostKey, themeTokensToCssVars } from "@/lib/tenant-site";
+
+export const dynamic = "force-dynamic";
 
 export default async function TenantLayout({
   children,
   params,
 }: {
   children: React.ReactNode;
-  params: Promise<{ host: string }>;
+  params?: { host?: string };
 }) {
-  const { host } = await params;
+  const h = await headers();
+  const hostFromHeader =
+    h.get("x-forwarded-host") ?? h.get("host") ?? undefined;
 
-  const record = await getTenantByHostKey(host);
-  if (!record?.tenant) return notFound();
+  const hostKey = params?.host ?? hostFromHeader;
+
+  const site = await getTenantSiteByHostKey(hostKey);
+  if (!site) notFound();
+
+  const brandName = site.siteConfig?.brandName ?? site.tenant.name ?? "Siteovo";
+  const logoUrl = site.siteConfig?.logoUrl ?? undefined;
+
+  const cssVars = themeTokensToCssVars(site.siteConfig?.themeTokens);
 
   return (
-    <>
-      <header className="sticky top-0 z-50 border-b bg-white/80 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-          <Link href="/" className="font-semibold">
-            {record.tenant.name}
-          </Link>
-
-          <nav className="flex items-center gap-4 text-sm">
-            <Link className="text-slate-600 hover:text-slate-900" href="/">
-              Home
-            </Link>
-            <Link className="text-slate-600 hover:text-slate-900" href="/contact">
-              Contact
-            </Link>
-          </nav>
-        </div>
-      </header>
-
+    <div
+      style={cssVars as React.CSSProperties}
+      className="min-h-screen bg-[hsl(var(--background))] text-[hsl(var(--foreground))]"
+    >
+      <SiteHeader brandName={brandName} logoUrl={logoUrl} />
       <main>{children}</main>
-    </>
+      <SiteFooter brandName={brandName} />
+    </div>
   );
 }

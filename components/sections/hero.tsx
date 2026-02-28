@@ -1,55 +1,54 @@
 import Link from "next/link";
-import { siteConfig } from "@/lib/site-config";
 
-export function HeroSection() {
+type HeroData = {
+  headline?: string;
+  subheadline?: string;
+  primaryCta?: { label: string; href: string };
+  secondaryCta?: { label: string; href: string };
+};
+
+export default function HeroSection({ data }: { data?: unknown } = {}) {
+  const d = (data ?? {}) as HeroData;
+
+  const headline = d.headline ?? "Launch fast. Look legit. Convert more.";
+  const subheadline =
+    d.subheadline ?? "A demo tenant today — your real domain tomorrow.";
+  const primary = d.primaryCta ?? { label: "Contact", href: "/contact" };
+  const secondary = d.secondaryCta ?? { label: "Pricing", href: "/#pricing" };
+
   return (
-    <section className="border-b bg-gradient-to-b from-white to-slate-50">
-      <div className="mx-auto max-w-6xl px-4 py-16">
-        <div className="max-w-2xl">
-          <p className="inline-flex items-center rounded-full border bg-white px-3 py-1 text-xs text-slate-600">
-            Reusable base layout • Marketing first
-          </p>
-
-          <h1 className="mt-4 text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
-            {siteConfig.tagline}
+    <section className="mx-auto max-w-6xl px-4 py-16">
+      <div className="grid gap-8 md:grid-cols-2 md:items-center">
+        <div className="space-y-5">
+          <h1 className="text-4xl font-semibold tracking-tight md:text-5xl">
+            {headline}
           </h1>
+          <p className="text-lg opacity-80">{subheadline}</p>
 
-          <p className="mt-4 text-base text-slate-600 sm:text-lg">
-            Launch clean websites fast. Add portals/admin later without redoing the
-            whole UI.
-          </p>
-
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3 pt-2">
             <Link
-              href={siteConfig.ctaPrimary.href}
-              className="inline-flex rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800"
+              href={primary.href}
+              className="rounded-xl bg-[hsl(var(--primary))] px-5 py-3 text-[hsl(var(--primary-foreground))] hover:opacity-95"
             >
-              {siteConfig.ctaPrimary.label}
+              {primary.label}
             </Link>
-            <a
-              href={siteConfig.ctaSecondary.href}
-              className="inline-flex rounded-lg border bg-white px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50"
+            <Link
+              href={secondary.href}
+              className="rounded-xl border border-[hsl(var(--border))] px-5 py-3 hover:bg-[hsl(var(--muted))]"
             >
-              {siteConfig.ctaSecondary.label}
-            </a>
+              {secondary.label}
+            </Link>
           </div>
+        </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <Stat label="Build speed" value="Fast" />
-            <Stat label="Reusable sections" value="Yes" />
-            <Stat label="Reskin friendly" value="100%" />
-          </div>
+        <div className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--muted))] p-8">
+          <div className="text-sm font-medium opacity-70">Demo Preview</div>
+          <div className="mt-2 text-2xl font-semibold">Your industry here</div>
+          <p className="mt-2 opacity-75">
+            Placeholder for an image, mockup, or screenshot.
+          </p>
         </div>
       </div>
     </section>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border bg-white p-4">
-      <div className="text-xs text-slate-500">{label}</div>
-      <div className="mt-1 text-lg font-semibold text-slate-900">{value}</div>
-    </div>
   );
 }
