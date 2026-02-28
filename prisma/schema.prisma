@@ -12,6 +12,12 @@ enum UserRole {
   ADMIN
 }
 
+enum TenantStatus {
+  DEMO
+  PRODUCTION
+  ARCHIVED
+}
+
 model User {
   id        String   @id @default(cuid())
   email     String   @unique
@@ -19,4 +25,32 @@ model User {
   role      UserRole @default(CUSTOMER)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model Tenant {
+  id             String       @id @default(cuid())
+  slug           String       @unique
+  name           String
+  status         TenantStatus @default(DEMO)
+
+  // simple brand tokens (expand later)
+  primaryColor   String?
+  secondaryColor String?
+  logoUrl        String?
+
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  domains        TenantDomain[]
+}
+
+model TenantDomain {
+  id        String   @id @default(cuid())
+  domain    String   @unique
+  isPrimary Boolean  @default(true)
+
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
 }
