@@ -2,11 +2,9 @@
   "name": "web-templates",
   "version": "0.1.0",
   "private": true,
-  
   "prisma": {
-  "seed": "tsx prisma/seed.ts"
+    "seed": "tsx prisma/seed.ts"
   },
-  
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -16,6 +14,7 @@
   "dependencies": {
     "@prisma/client": "^6.19.2",
     "next": "16.1.6",
+    "postmark": "^4.0.7",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },

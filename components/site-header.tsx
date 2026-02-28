@@ -3,9 +3,11 @@ import Link from "next/link";
 export default function SiteHeader({
   brandName = "Siteovo",
   logoUrl,
+  contactHref = "/contact",
 }: {
   brandName?: string;
   logoUrl?: string;
+  contactHref?: string;
 }) {
   return (
     <header className="sticky top-0 z-40 border-b border-[hsl(var(--border))] bg-[hsl(var(--background))]/80 backdrop-blur">
@@ -28,7 +30,7 @@ export default function SiteHeader({
             FAQ
           </Link>
           <Link
-            href="/contact"
+            href={contactHref}
             className="rounded-lg bg-[hsl(var(--primary))] px-3 py-2 text-[hsl(var(--primary-foreground))] hover:opacity-95"
           >
             Contact

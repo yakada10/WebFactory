@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 
 const PUBLIC_FILE = /\.(.*)$/;
 
-export function proxy(req: NextRequest) {
+export default function proxy(req: NextRequest) {
   const url = req.nextUrl;
   const pathname = url.pathname;
 
-  // Skip Next internals, API, public files, and already-rewritten tenant paths
+  // Skip Next internals, API, public files, and already rewritten tenant paths
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
@@ -25,7 +25,7 @@ export function proxy(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // Tenant rewrite: preserve full path (so /contact works)
+  // ✅ Rewrite EVERYTHING for tenant hosts (so /contact works)
   const rewriteUrl = req.nextUrl.clone();
   rewriteUrl.pathname = `/_sites/${hostname}${pathname}`;
 

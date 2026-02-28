@@ -32,7 +32,11 @@ export default async function TenantLayout({
       style={cssVars as React.CSSProperties}
       className="min-h-screen bg-[hsl(var(--background))] text-[hsl(var(--foreground))]"
     >
-      <SiteHeader brandName={brandName} logoUrl={logoUrl} />
+      <SiteHeader
+        brandName={brandName}
+        logoUrl={logoUrl}
+        contactHref={`/_sites/${site.hostKey}/contact`}
+      />
       <main>{children}</main>
       <SiteFooter brandName={brandName} />
     </div>

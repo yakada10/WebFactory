@@ -45,6 +45,7 @@ model Tenant {
   updatedAt      DateTime     @updatedAt
 
   domains        TenantDomain[]
+  leads TenantLead[]
 }
 
 model TenantDomain {
@@ -101,4 +102,25 @@ model TenantHomepageSection {
 
   @@index([siteConfigId])
   @@unique([siteConfigId, order])
+}
+
+model TenantLead {
+  id        String   @id @default(cuid())
+
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  name      String
+  email     String
+  phone     String?
+  message   String?
+
+  sourcePath String? // e.g. "/contact"
+  userAgent  String?
+  ip         String?
+
+  createdAt DateTime @default(now())
+
+  @@index([tenantId])
+  @@index([email])
 }
