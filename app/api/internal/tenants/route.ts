@@ -10,14 +10,11 @@ export async function GET(req: NextRequest) {
 
     const tenants = await prisma.tenant.findMany({
       orderBy: { createdAt: "desc" },
-      include: {
-        domains: true,
-        siteConfig: true,
-      },
+      include: { domains: true, siteConfig: true },
       take: 50,
     });
 
-    return NextResponse.json({ ok: true, tenants });
+    return NextResponse.json({ ok: true, count: tenants.length, tenants });
   } catch (err: any) {
     return NextResponse.json(
       { ok: false, error: err?.message ?? "Unknown error" },

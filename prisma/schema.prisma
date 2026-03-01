@@ -33,12 +33,10 @@ model Tenant {
   name           String
   status         TenantStatus @default(DEMO)
 
-  // simple brand tokens (expand later)
   primaryColor   String?
   secondaryColor String?
   logoUrl        String?
 
-  // DB-driven site configuration + sections
   siteConfig     TenantSiteConfig?
 
   createdAt      DateTime     @default(now())
@@ -59,10 +57,6 @@ model TenantDomain {
   createdAt DateTime @default(now())
 }
 
-//
-// Site config + sections
-//
-
 model TenantSiteConfig {
   id        String   @id @default(cuid())
 
@@ -73,14 +67,16 @@ model TenantSiteConfig {
   logoUrl     String?
   themeTokens Json?
 
-  // NOTE: Name kept for compatibility. It now stores sections for multiple pages via pageSlug.
+  // ✅ Step 6
+  pages Json? // ["home","services","about","contact"]
+  meta  Json? // { industry, city, serviceAreas, services, contactEmail, ... }
+
   homepageSections TenantHomepageSection[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
-// Legacy enum (kept for backward compatibility)
 enum SectionType {
   HERO
   FEATURES
@@ -95,29 +91,20 @@ model TenantHomepageSection {
   siteConfigId String
   siteConfig   TenantSiteConfig @relation(fields: [siteConfigId], references: [id], onDelete: Cascade)
 
-  // Step 5: Multi-page support ("home", "services", "about", etc.)
-  pageSlug String @default("home")
-
-  order   Int
-
-  // Step 5 Option A: Flexible section key (AI picks from registry)
-  key     String
-
-  // Legacy enum type is optional now
-  type    SectionType?
-
-  content Json
+  // ✅ Step 5
+  pageSlug String
+  order    Int
+  key      String
+  type     SectionType?
+  content  Json
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([siteConfigId, pageSlug])
+  @@index([siteConfigId, pageSlug, key])
   @@unique([siteConfigId, pageSlug, order])
 }
-
-//
-// Leads
-//
 
 model TenantLead {
   id        String   @id @default(cuid())
@@ -130,7 +117,7 @@ model TenantLead {
   phone     String?
   message   String?
 
-  sourcePath String? // e.g. "/contact"
+  sourcePath String?
   userAgent  String?
   ip         String?
 

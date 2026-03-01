@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { requireInternalAuth } from "@/lib/internal-auth";
 import { validatePagePlan } from "@/lib/page-plan";
 
 export const runtime = "nodejs";
@@ -7,27 +8,6 @@ export const runtime = "nodejs";
 function normalizeHostKey(input?: string | null) {
   if (!input) return "";
   return input.trim().toLowerCase().split(":")[0];
-}
-
-function requireInternalAuth(req: NextRequest) {
-  const required = process.env.INTERNAL_API_KEY;
-
-  // If no key set, allow only in dev
-  if (!required) {
-    if (process.env.NODE_ENV !== "development") {
-      throw new Error("INTERNAL_API_KEY not set");
-    }
-    return;
-  }
-
-  const headerKey = req.headers.get("x-internal-key");
-  const auth = req.headers.get("authorization"); // "Bearer <key>"
-  const bearer = auth?.toLowerCase().startsWith("bearer ") ? auth.slice(7) : null;
-
-  const provided = headerKey ?? bearer;
-  if (!provided || provided !== required) {
-    throw new Error("Unauthorized");
-  }
 }
 
 function keyToLegacyType(key: string) {
@@ -47,11 +27,17 @@ function keyToLegacyType(key: string) {
   }
 }
 
+function asStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.map(String).map((s) => s.trim()).filter(Boolean);
+}
+
 export async function POST(req: NextRequest) {
   try {
     requireInternalAuth(req);
 
     const raw = await req.json();
+    const dryRun = Boolean(raw?.dryRun);
     const plan = validatePagePlan(raw);
 
     const hostKey = normalizeHostKey(plan.hostKey);
@@ -69,22 +55,49 @@ export async function POST(req: NextRequest) {
     }
 
     const siteConfig = await prisma.tenantSiteConfig.upsert({
-    where: { tenantId: tenantDomain.tenant.id },
-    update: {},
-    create: {
+      where: { tenantId: tenantDomain.tenant.id },
+      update: {},
+      create: {
         tenantId: tenantDomain.tenant.id,
         brandName: tenantDomain.tenant.name,
         logoUrl: tenantDomain.tenant.logoUrl ?? undefined,
-    },
+      },
     });
 
+    // Update pages manifest to include this pageSlug
+    const existingPages = asStringArray(siteConfig.pages);
+    const pages = existingPages.includes(plan.pageSlug)
+      ? existingPages
+      : [...existingPages, plan.pageSlug];
+
+    const previewRows = plan.sections.map((s, idx) => ({
+      siteConfigId: siteConfig.id,
+      pageSlug: plan.pageSlug,
+      order: idx + 1,
+      key: s.key,
+      type: keyToLegacyType(s.key),
+      content: s.content,
+    }));
+
+    if (dryRun) {
+      return NextResponse.json({
+        ok: true,
+        dryRun: true,
+        hostKey,
+        pageSlug: plan.pageSlug,
+        mode: plan.mode,
+        wouldUpdatePagesManifest: pages,
+        wouldWrite: previewRows,
+      });
+    }
+
+    // Replace or append
     if (plan.mode === "replace") {
       await prisma.tenantHomepageSection.deleteMany({
         where: { siteConfigId: siteConfig.id, pageSlug: plan.pageSlug },
       });
     }
 
-    // compute starting order if append
     let startOrder = 1;
     if (plan.mode === "append") {
       const last = await prisma.tenantHomepageSection.findFirst({
@@ -100,19 +113,27 @@ export async function POST(req: NextRequest) {
       pageSlug: plan.pageSlug,
       order: startOrder + idx,
       key: s.key,
-      // optional legacy enum type to keep compatibility
       type: keyToLegacyType(s.key) as any,
       content: s.content as any,
     }));
 
     await prisma.tenantHomepageSection.createMany({ data: rows });
 
+    // Save updated pages manifest
+    await prisma.tenantSiteConfig.update({
+      where: { id: siteConfig.id },
+      data: { pages },
+    });
+
     return NextResponse.json({
       ok: true,
+      dryRun: false,
       hostKey,
       pageSlug: plan.pageSlug,
-      inserted: rows.length,
       mode: plan.mode,
+      inserted: rows.length,
+      updatedPagesManifest: pages,
+      insertedKeys: rows.map((r) => r.key),
     });
   } catch (err: any) {
     return NextResponse.json(

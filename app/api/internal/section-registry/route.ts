@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   try {
     requireInternalAuth(req);
-
+    
     return NextResponse.json({
       ok: true,
       keys: SECTION_KEYS,

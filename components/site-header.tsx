@@ -1,37 +1,46 @@
 import Link from "next/link";
 
+type NavItem = { label: string; href: string };
+
 export default function SiteHeader({
-  brandName = "Siteovo",
+  brandName,
   logoUrl,
-  contactHref = "/contact",
+  navItems,
 }: {
-  brandName?: string;
+  brandName: string;
   logoUrl?: string;
-  contactHref?: string;
+  navItems?: NavItem[];
 }) {
+  const items =
+    navItems ??
+    [
+      { label: "Services", href: "/services" },
+      { label: "About", href: "/about" },
+      { label: "Contact", href: "/contact" },
+    ];
+
   return (
-    <header className="sticky top-0 z-40 border-b border-[hsl(var(--border))] bg-[hsl(var(--background))]/80 backdrop-blur">
+    <header className="border-b border-[hsl(var(--border))] bg-[hsl(var(--background))]">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
         <Link href="/" className="flex items-center gap-2">
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoUrl} alt={`${brandName} logo`} className="h-7 w-7" />
+            <img src={logoUrl} alt={brandName} className="h-8 w-8 rounded-md" />
           ) : (
-            <div className="h-7 w-7 rounded-md bg-[hsl(var(--primary))]" />
+            <div className="h-8 w-8 rounded-md bg-[hsl(var(--primary))]" />
           )}
-          <span className="font-semibold">{brandName}</span>
+          <span className="text-sm font-semibold">{brandName}</span>
         </Link>
 
-        <nav className="flex items-center gap-5 text-sm">
-          <Link href="/#pricing" className="opacity-80 hover:opacity-100">
-            Pricing
-          </Link>
-          <Link href="/#faq" className="opacity-80 hover:opacity-100">
-            FAQ
-          </Link>
+        <nav className="flex items-center gap-6 text-sm">
+          {items.map((i) => (
+            <Link key={i.href} href={i.href} className="opacity-80 hover:opacity-100">
+              {i.label}
+            </Link>
+          ))}
           <Link
-            href={contactHref}
-            className="rounded-lg bg-[hsl(var(--primary))] px-3 py-2 text-[hsl(var(--primary-foreground))] hover:opacity-95"
+            href="/contact"
+            className="rounded-md bg-[hsl(var(--primary))] px-3 py-2 text-[hsl(var(--primary-foreground))]"
           >
             Contact
           </Link>
