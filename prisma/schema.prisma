@@ -38,14 +38,14 @@ model Tenant {
   secondaryColor String?
   logoUrl        String?
 
-  // Step 3: DB-driven site configuration + homepage sections
+  // DB-driven site configuration + sections
   siteConfig     TenantSiteConfig?
 
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
   domains        TenantDomain[]
-  leads TenantLead[]
+  leads          TenantLead[]
 }
 
 model TenantDomain {
@@ -60,7 +60,7 @@ model TenantDomain {
 }
 
 //
-// Step 3 models
+// Site config + sections
 //
 
 model TenantSiteConfig {
@@ -73,12 +73,14 @@ model TenantSiteConfig {
   logoUrl     String?
   themeTokens Json?
 
+  // NOTE: Name kept for compatibility. It now stores sections for multiple pages via pageSlug.
   homepageSections TenantHomepageSection[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
+// Legacy enum (kept for backward compatibility)
 enum SectionType {
   HERO
   FEATURES
@@ -93,16 +95,29 @@ model TenantHomepageSection {
   siteConfigId String
   siteConfig   TenantSiteConfig @relation(fields: [siteConfigId], references: [id], onDelete: Cascade)
 
+  // Step 5: Multi-page support ("home", "services", "about", etc.)
+  pageSlug String @default("home")
+
   order   Int
-  type    SectionType
+
+  // Step 5 Option A: Flexible section key (AI picks from registry)
+  key     String
+
+  // Legacy enum type is optional now
+  type    SectionType?
+
   content Json
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([siteConfigId])
-  @@unique([siteConfigId, order])
+  @@index([siteConfigId, pageSlug])
+  @@unique([siteConfigId, pageSlug, order])
 }
+
+//
+// Leads
+//
 
 model TenantLead {
   id        String   @id @default(cuid())

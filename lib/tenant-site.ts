@@ -1,12 +1,14 @@
 import { prisma } from "@/lib/db";
 
-/** Handles "acme.localhost:3000" -> "acme.localhost" safely */
 export function normalizeHostKey(input?: string | null) {
   if (!input) return "";
   return input.trim().toLowerCase().split(":")[0];
 }
 
-export async function getTenantSiteByHostKey(hostKeyRaw?: string | null) {
+export async function getTenantPageByHostKey(
+  hostKeyRaw: string | null | undefined,
+  pageSlug: string
+) {
   const hostKey = normalizeHostKey(hostKeyRaw);
   if (!hostKey) return null;
 
@@ -17,10 +19,38 @@ export async function getTenantSiteByHostKey(hostKeyRaw?: string | null) {
         include: {
           siteConfig: {
             include: {
-              homepageSections: { orderBy: { order: "asc" } },
+              homepageSections: {
+                where: { pageSlug }, // ✅ ONLY this page
+                orderBy: { order: "asc" },
+              },
             },
           },
         },
+      },
+    },
+  });
+
+  const tenant = tenantDomain?.tenant;
+  const siteConfig = tenant?.siteConfig;
+  if (!tenant || !siteConfig) return null;
+
+  return {
+    hostKey,
+    tenant,
+    siteConfig,
+    sections: siteConfig.homepageSections ?? [],
+  };
+}
+
+export async function getTenantSiteByHostKey(hostKeyRaw?: string | null) {
+  const hostKey = normalizeHostKey(hostKeyRaw);
+  if (!hostKey) return null;
+
+  const tenantDomain = await prisma.tenantDomain.findUnique({
+    where: { domain: hostKey },
+    include: {
+      tenant: {
+        include: { siteConfig: true },
       },
     },
   });
@@ -31,7 +61,6 @@ export async function getTenantSiteByHostKey(hostKeyRaw?: string | null) {
     hostKey,
     tenant: tenantDomain.tenant,
     siteConfig: tenantDomain.tenant.siteConfig,
-    homepageSections: tenantDomain.tenant.siteConfig?.homepageSections ?? [],
   };
 }
 

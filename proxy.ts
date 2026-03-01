@@ -3,10 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 const PUBLIC_FILE = /\.(.*)$/;
 
 export default function proxy(req: NextRequest) {
-  const url = req.nextUrl;
-  const pathname = url.pathname;
+  const pathname = req.nextUrl.pathname;
 
-  // Skip Next internals, API, public files, and already rewritten tenant paths
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
@@ -18,17 +16,15 @@ export default function proxy(req: NextRequest) {
   }
 
   const host = (req.headers.get("host") ?? "").toLowerCase();
-  const hostname = host.split(":")[0]; // remove :3000
+  const hostname = host.split(":")[0];
 
-  // Marketing hosts (no tenant rewrite)
   if (hostname === "localhost" || hostname === "127.0.0.1") {
     return NextResponse.next();
   }
 
-  // ✅ Rewrite EVERYTHING for tenant hosts (so /contact works)
   const rewriteUrl = req.nextUrl.clone();
+  // ✅ keep the path
   rewriteUrl.pathname = `/_sites/${hostname}${pathname}`;
-
   return NextResponse.rewrite(rewriteUrl);
 }
 

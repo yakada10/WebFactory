@@ -11,13 +11,15 @@ export default async function TenantLayout({
   params,
 }: {
   children: React.ReactNode;
-  params?: { host?: string };
+  params: Promise<{ host: string }>;
 }) {
+  const { host } = await params;
+
   const h = await headers();
   const hostFromHeader =
     h.get("x-forwarded-host") ?? h.get("host") ?? undefined;
 
-  const hostKey = params?.host ?? hostFromHeader;
+  const hostKey = host ?? hostFromHeader;
 
   const site = await getTenantSiteByHostKey(hostKey);
   if (!site) notFound();
@@ -32,11 +34,7 @@ export default async function TenantLayout({
       style={cssVars as React.CSSProperties}
       className="min-h-screen bg-[hsl(var(--background))] text-[hsl(var(--foreground))]"
     >
-      <SiteHeader
-        brandName={brandName}
-        logoUrl={logoUrl}
-        contactHref={`/_sites/${site.hostKey}/contact`}
-      />
+      <SiteHeader brandName={brandName} logoUrl={logoUrl} />
       <main>{children}</main>
       <SiteFooter brandName={brandName} />
     </div>
